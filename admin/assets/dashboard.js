@@ -1062,6 +1062,118 @@
 		].join( '' );
 	}
 
+
+	function runProofRecords( run ) {
+		const records = [];
+
+		if ( run && run.validation && Array.isArray( run.validation.checks ) ) {
+			run.validation.checks.forEach( function ( check ) {
+				records.push( {
+					status: check.status || 'unknown',
+					message: check.message || '',
+				} );
+			} );
+		}
+
+		if ( run && run.execution && Array.isArray( run.execution.items ) ) {
+			run.execution.items.forEach( function ( item ) {
+				records.push( {
+					status: item.status || item.result || item.action || 'unknown',
+					message: item.message || item.label || item.target || '',
+				} );
+			} );
+		}
+
+		return records;
+	}
+
+	function crocoblockProofStatus( run, patterns ) {
+		const records = runProofRecords( run );
+		const match = records.find( function ( record ) {
+			const message = String( record.message || '' ).toLowerCase();
+
+			return patterns.some( function ( pattern ) {
+				return message.indexOf( pattern ) !== -1;
+			} );
+		} );
+
+		if ( ! match ) {
+			return {
+				status: 'neutral',
+				message: 'Available in developer proof.',
+			};
+		}
+
+		const status = String( match.status || '' ).toLowerCase();
+
+		if ( status.indexOf( 'error' ) !== -1 || status.indexOf( 'fail' ) !== -1 ) {
+			return {
+				status: 'error',
+				message: match.message || 'Needs review.',
+			};
+		}
+
+		if ( status.indexOf( 'warning' ) !== -1 ) {
+			return {
+				status: 'warning',
+				message: match.message || 'Available with warnings.',
+			};
+		}
+
+		if ( status.indexOf( 'ok' ) !== -1 || status.indexOf( 'create' ) !== -1 || status.indexOf( 'update' ) !== -1 || status.indexOf( 'skip' ) !== -1 ) {
+			return {
+				status: 'ok',
+				message: match.message || 'Ready.',
+			};
+		}
+
+		return {
+			status: 'neutral',
+			message: match.message || 'Available in developer proof.',
+		};
+	}
+
+	function renderCrocoblockProofItem( label, result ) {
+		return [
+			'<li class="factory-crocoblock-proof-item factory-crocoblock-proof-item-' + escapeHtml( result.status || 'neutral' ) + '">',
+				'<span></span>',
+				'<div>',
+					'<strong>' + escapeHtml( label ) + '</strong>',
+					'<small>' + escapeHtml( result.message || 'Available in developer proof.' ) + '</small>',
+				'</div>',
+			'</li>',
+		].join( '' );
+	}
+
+	function renderCrocoblockProofBlock( run, validationOk, doctorOk ) {
+		const proofStatus = validationOk && doctorOk
+			? { status: 'ok', message: 'Crocoblock validation proof passed.' }
+			: { status: 'warning', message: 'Review validation proof status.' };
+		const items = [
+			[ 'JetEngine structure', crocoblockProofStatus( run, [ 'jetengine meta', 'meta box', 'property meta' ] ) ],
+			[ 'JetEngine Query Builder', crocoblockProofStatus( run, [ 'query builder', 'factory_real_estate_properties', 'native_list' ] ) ],
+			[ 'JetEngine Listing', crocoblockProofStatus( run, [ 'jetengine listing', 'property card listing', 'listing bound', 'listing source' ] ) ],
+			[ 'JetSmartFilters', crocoblockProofStatus( run, [ 'jetsmartfilters', 'native filters', 'factory filter' ] ) ],
+			[ 'JetFormBuilder Request Viewing', crocoblockProofStatus( run, [ 'jetformbuilder', 'request viewing form', 'request viewing fallback' ] ) ],
+			[ 'Crocoblock validation proof', proofStatus ],
+		];
+
+		return [
+			'<section class="factory-crocoblock-proof">',
+				'<div class="factory-crocoblock-proof-heading">',
+					'<span>Crocoblock-powered stack</span>',
+					'<h4>Generated stack proof</h4>',
+					'<p>Site Factory generated and validated Crocoblock layers for this Real Estate demo. Detailed checks remain in Developer proof.</p>',
+				'</div>',
+				'<ul>',
+					items.map( function ( item ) {
+						return renderCrocoblockProofItem( item[0], item[1] );
+					} ).join( '' ),
+				'</ul>',
+			'</section>',
+		].join( '' );
+	}
+
 	function renderHumanProofReport( run, validationOk, doctorOk, siteGenerated ) {
 		const statusText = validationOk && doctorOk ? 'Validation passed' : 'Review validation status';
 		const isBusy = Boolean( state.betaAction );
@@ -1108,6 +1220,7 @@
 						'inputs'
 					),
 				'</div>',
+				renderCrocoblockProofBlock( run, validationOk, doctorOk ),
 				renderFrontendLinks(),
 				renderSafetyNotice( true ),
 				'<div class="factory-human-secondary-actions">',

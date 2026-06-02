@@ -286,17 +286,17 @@ class Factory_Single_Adapter {
 		ob_start();
 		?>
 
-		<main class="factory-single-wrap factory-property-single-wrap" style="max-width: 1180px; margin: 64px auto 80px; padding: 0 24px;">
-			<article <?php post_class( 'factory-single factory-property-single', $post_id ); ?>>
+		<main class="factory-single-wrap factory-property-single-wrap" style="background: linear-gradient(180deg, <?php echo esc_attr( $background ); ?> 0, <?php echo esc_attr( $surface ); ?> 280px); margin: 0; padding: 64px 24px 88px;">
+			<article <?php post_class( 'factory-single factory-property-single', $post_id ); ?> style="max-width: 1180px; margin: 0 auto;">
 				<header style="margin-bottom: 34px;">
 					<?php if ( has_post_thumbnail( $post_id ) ) : ?>
-						<div style="margin-bottom: 28px; overflow: hidden; border-radius: 24px; background: <?php echo esc_attr( $background ); ?>; box-shadow: 0 20px 48px rgba(15, 118, 110, 0.12);">
+						<div style="margin-bottom: 28px; overflow: hidden; border-radius: 28px; background: <?php echo esc_attr( $background ); ?>; box-shadow: 0 24px 56px rgba(15, 118, 110, 0.14);">
 							<?php
 							echo get_the_post_thumbnail(
 								$post_id,
 								'large',
 								[
-									'style'   => 'display: block; width: 100%; height: min(52vw, 440px); object-fit: cover;',
+									'style'   => 'display: block; width: 100%; height: min(54vw, 500px); object-fit: cover;',
 									'loading' => 'eager',
 								]
 							);
@@ -338,7 +338,7 @@ class Factory_Single_Adapter {
 						</div>
 
 						<?php if ( '' !== $price ) : ?>
-						<div style="border: 1px solid <?php echo esc_attr( $border ); ?>; border-radius: 18px; background: <?php echo esc_attr( $surface ); ?>; padding: 16px 18px; box-shadow: 0 12px 28px rgba(15, 118, 110, 0.08); max-width: 260px;">
+						<div style="border: 1px solid <?php echo esc_attr( $border ); ?>; border-radius: 20px; background: <?php echo esc_attr( $surface ); ?>; padding: 18px 20px; box-shadow: 0 16px 34px rgba(15, 118, 110, 0.1);">
 								<div style="color: <?php echo esc_attr( $muted ); ?>; font-size: 13px; font-weight: 800; margin-bottom: 8px; text-transform: uppercase;">
 									Price
 								</div>
@@ -361,7 +361,7 @@ class Factory_Single_Adapter {
 				<?php endif; ?>
 
 				<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 32px; align-items: start;">
-					<section style="border-top: 1px solid <?php echo esc_attr( $border ); ?>; padding-top: 28px;">
+					<section style="border: 1px solid <?php echo esc_attr( $border ); ?>; border-radius: 24px; background: <?php echo esc_attr( $surface ); ?>; padding: 28px; box-shadow: 0 14px 34px rgba(15, 118, 110, 0.06);">
 						<h2 style="font-size: 24px; line-height: 1.2; margin: 0 0 14px; color: <?php echo esc_attr( $style_tokens['heading'] ); ?>;">
 							Property description
 						</h2>
@@ -408,7 +408,7 @@ class Factory_Single_Adapter {
 				<?php endif; ?>
 					</section>
 
-					<aside id="factory-property-contact" style="border: 1px solid <?php echo esc_attr( $border ); ?>; border-radius: 20px; background: <?php echo esc_attr( $surface ); ?>; padding: 24px; box-shadow: 0 16px 38px rgba(15, 118, 110, 0.1);">
+					<aside id="factory-property-contact" style="border: 1px solid <?php echo esc_attr( $border ); ?>; border-radius: 24px; background: <?php echo esc_attr( $surface ); ?>; padding: 26px; box-shadow: 0 20px 46px rgba(15, 118, 110, 0.12);">
 						<h2 style="font-size: 22px; line-height: 1.25; margin: 0 0 10px; color: <?php echo esc_attr( $style_tokens['heading'] ); ?>;">
 							Interested in this property?
 						</h2>
@@ -417,7 +417,7 @@ class Factory_Single_Adapter {
 							Contact the agency to schedule a viewing or request more details.
 						</p>
 
-						<a href="<?php echo esc_url( $contact_url ); ?>" style="display: inline-flex; align-items: center; justify-content: center; border-radius: 999px; background: <?php echo esc_attr( $style_tokens['button'] ?: $accent ); ?>; color: <?php echo esc_attr( $style_tokens['button_text'] ); ?>; padding: 11px 16px; font-size: 14px; font-weight: 900; text-decoration: none;">
+						<a href="<?php echo esc_url( $contact_url ); ?>" style="display: inline-flex; align-items: center; justify-content: center; width: 100%; border-radius: 999px; background: <?php echo esc_attr( $style_tokens['button'] ?: $accent ); ?>; color: <?php echo esc_attr( $style_tokens['button_text'] ); ?>; padding: 13px 18px; font-size: 14px; font-weight: 900; text-decoration: none; box-shadow: 0 12px 26px rgba(15, 118, 110, 0.16);">
 							Contact agency
 						</a>
 					</aside>
