@@ -318,9 +318,12 @@ class Factory_Single_Adapter {
 						<?php endif; ?>
 					</div>
 
-					<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 28px; align-items: start;">
+					<div style="display: grid; grid-template-columns: minmax(0, 1fr) minmax(min(100%, 250px), 320px); gap: 28px; align-items: start;">
 						<div>
-							<h1 style="font-size: clamp(32px, 3.5vw, 48px); line-height: 1.08; margin: 0 0 16px; color: <?php echo esc_attr( $style_tokens['heading'] ); ?>;">
+							<span style="display: inline-flex; color: <?php echo esc_attr( $primary ); ?>; font-size: 13px; font-weight: 900; margin-bottom: 10px; text-transform: uppercase;">
+								Property detail
+							</span>
+							<h1 style="font-size: clamp(36px, 4.4vw, 58px); line-height: 1.04; margin: 0 0 16px; color: <?php echo esc_attr( $style_tokens['heading'] ); ?>;">
 								<?php echo esc_html( $title ); ?>
 							</h1>
 
@@ -338,12 +341,15 @@ class Factory_Single_Adapter {
 						</div>
 
 						<?php if ( '' !== $price ) : ?>
-						<div style="border: 1px solid <?php echo esc_attr( $border ); ?>; border-radius: 20px; background: <?php echo esc_attr( $surface ); ?>; padding: 18px 20px; box-shadow: 0 16px 34px rgba(15, 118, 110, 0.1);">
+						<div style="border: 1px solid <?php echo esc_attr( $border ); ?>; border-radius: 24px; background: <?php echo esc_attr( $surface ); ?>; padding: 22px; box-shadow: 0 20px 46px rgba(15, 118, 110, 0.13);">
 								<div style="color: <?php echo esc_attr( $muted ); ?>; font-size: 13px; font-weight: 800; margin-bottom: 8px; text-transform: uppercase;">
 									Price
 								</div>
-								<div style="color: <?php echo esc_attr( $primary ); ?>; font-size: 26px; line-height: 1.1; font-weight: 900;">
+								<div style="color: <?php echo esc_attr( $primary ); ?>; font-size: clamp(28px, 3vw, 36px); line-height: 1.05; font-weight: 900;">
 									<?php echo esc_html( $this->format_property_price( $price ) ); ?>
+								</div>
+								<div style="color: <?php echo esc_attr( $muted ); ?>; font-size: 13px; font-weight: 800; line-height: 1.45; margin-top: 10px;">
+									Request viewing from this property page.
 								</div>
 							</div>
 						<?php endif; ?>
@@ -351,9 +357,9 @@ class Factory_Single_Adapter {
 				</header>
 
 				<?php if ( ! empty( $stats ) ) : ?>
-					<div style="display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 34px;">
+					<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; margin-bottom: 36px;">
 						<?php foreach ( $stats as $stat ) : ?>
-							<span style="display: inline-flex; align-items: center; border-radius: 999px; background: <?php echo esc_attr( $background ); ?>; color: <?php echo esc_attr( $text ); ?>; padding: 10px 14px; font-size: 14px; font-weight: 800;">
+							<span style="display: inline-flex; align-items: center; justify-content: center; border: 1px solid <?php echo esc_attr( $border ); ?>; border-radius: 18px; background: <?php echo esc_attr( $surface ); ?>; color: <?php echo esc_attr( $text ); ?>; min-height: 58px; padding: 12px 14px; font-size: 15px; font-weight: 900; box-shadow: 0 10px 24px rgba(15, 118, 110, 0.06);">
 								<?php echo esc_html( $stat ); ?>
 							</span>
 						<?php endforeach; ?>
@@ -409,6 +415,9 @@ class Factory_Single_Adapter {
 					</section>
 
 					<aside id="factory-property-contact" style="border: 1px solid <?php echo esc_attr( $border ); ?>; border-radius: 24px; background: <?php echo esc_attr( $surface ); ?>; padding: 26px; box-shadow: 0 20px 46px rgba(15, 118, 110, 0.12);">
+						<span style="display: inline-flex; border-radius: 999px; background: <?php echo esc_attr( $background ); ?>; color: <?php echo esc_attr( $primary ); ?>; padding: 8px 12px; font-size: 12px; font-weight: 900; margin-bottom: 14px; text-transform: uppercase;">
+							Request Viewing
+						</span>
 						<h2 style="font-size: 22px; line-height: 1.25; margin: 0 0 10px; color: <?php echo esc_attr( $style_tokens['heading'] ); ?>;">
 							Interested in this property?
 						</h2>

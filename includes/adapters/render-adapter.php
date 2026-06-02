@@ -1316,13 +1316,37 @@ class Factory_Render_Adapter {
 		?>
 
 		<?php if ( '' === $query_key ) : ?>
-			<section class="factory-listing-wrap" style="max-width: 1120px; margin: 80px auto; padding: 0 24px;">
+			<style>
+				.factory-listing-wrap .page-numbers,
+				.factory-listing-wrap .nav-links a,
+				.factory-listing-wrap .nav-links span {
+					align-items: center;
+					border: 1px solid <?php echo esc_html( $style_tokens['border'] ); ?>;
+					border-radius: 999px;
+					display: inline-flex;
+					font-weight: 800;
+					justify-content: center;
+					margin: 0 4px 8px 0;
+					min-height: 38px;
+					min-width: 38px;
+					padding: 0 12px;
+					text-decoration: none;
+				}
+
+				.factory-listing-wrap .page-numbers.current,
+				.factory-listing-wrap .nav-links .current {
+					background: <?php echo esc_html( $style_tokens['primary'] ); ?>;
+					border-color: <?php echo esc_html( $style_tokens['primary'] ); ?>;
+					color: #fff;
+				}
+			</style>
+			<section class="factory-listing-wrap" style="max-width: 1180px; margin: 72px auto 88px; padding: 0 24px;">
 				<header style="margin-bottom: 30px;">
-					<span style="display: inline-flex; border-radius: 999px; background: <?php echo esc_attr( $style_tokens['background'] ); ?>; color: <?php echo esc_attr( $style_tokens['primary'] ); ?>; padding: 8px 12px; font-size: 13px; font-weight: 900; margin-bottom: 14px;">Kyiv property catalog</span>
+					<span style="display: inline-flex; border-radius: 999px; background: <?php echo esc_attr( $style_tokens['background'] ); ?>; color: <?php echo esc_attr( $style_tokens['primary'] ); ?>; padding: 8px 12px; font-size: 13px; font-weight: 900; margin-bottom: 14px;">Browse available properties</span>
 					<h1 style="font-size: clamp(36px, 5vw, 60px); line-height: 1.05; margin: 0 0 12px; color: <?php echo esc_attr( $style_tokens['heading'] ); ?>;">
 						<?php echo esc_html( $listing['title'] ?? 'Listing' ); ?>
 					</h1>
-					<p style="max-width: 700px; color: <?php echo esc_attr( $style_tokens['muted'] ); ?>; font-size: 17px; line-height: 1.6; margin: 0;">Browse generated Real Estate listings with stable GET filters, single property pages, and Request Viewing links.</p>
+					<p style="max-width: 760px; color: <?php echo esc_attr( $style_tokens['muted'] ); ?>; font-size: 17px; line-height: 1.6; margin: 0;">Search generated Real Estate listings by purpose, property type, district, bedrooms, and price. Each card opens a full single property page with Request Viewing.</p>
 				</header>
 
 				<?php if ( $is_property_archive ) : ?>
@@ -1783,21 +1807,21 @@ class Factory_Render_Adapter {
 		ob_start();
 		?>
 
-		<article class="factory-property-card" style="background: <?php echo esc_attr( $surface ); ?>; border: 1px solid <?php echo esc_attr( $border ); ?>; border-radius: 22px; overflow: hidden; box-shadow: 0 18px 42px rgba(15, 118, 110, 0.12);">
-			<a href="<?php echo esc_url( $permalink ); ?>" style="display: block; position: relative; min-height: 248px; background: <?php echo esc_attr( $background ); ?>; text-decoration: none;">
+		<article class="factory-property-card" style="background: <?php echo esc_attr( $surface ); ?>; border: 1px solid <?php echo esc_attr( $border ); ?>; border-radius: 24px; overflow: hidden; box-shadow: 0 22px 52px rgba(15, 118, 110, 0.14);">
+			<a href="<?php echo esc_url( $permalink ); ?>" style="display: block; position: relative; min-height: 280px; background: <?php echo esc_attr( $background ); ?>; text-decoration: none;">
 				<?php if ( has_post_thumbnail( $post_id ) ) : ?>
 					<?php
 					echo get_the_post_thumbnail(
 						$post_id,
 						'medium_large',
 						[
-							'style'   => 'display: block; width: 100%; height: 248px; object-fit: cover;',
+							'style'   => 'display: block; width: 100%; height: 280px; object-fit: cover;',
 							'loading' => 'lazy',
 						]
 					);
 					?>
 				<?php else : ?>
-					<div style="height: 248px; display: flex; align-items: center; justify-content: center; color: <?php echo esc_attr( $primary ); ?>; font-weight: 700;">
+					<div style="height: 280px; display: flex; align-items: center; justify-content: center; color: <?php echo esc_attr( $primary ); ?>; font-weight: 800;">
 						<?php echo esc_html( $property_type ?: 'Property' ); ?>
 					</div>
 				<?php endif; ?>
@@ -1815,12 +1839,17 @@ class Factory_Render_Adapter {
 						</span>
 					<?php endif; ?>
 				</div>
-				<div style="position: absolute; inset: auto 0 0; height: 42%; background: linear-gradient(180deg, rgba(16, 32, 29, 0), rgba(16, 32, 29, 0.28)); pointer-events: none;"></div>
+				<div style="position: absolute; inset: auto 0 0; height: 48%; background: linear-gradient(180deg, rgba(16, 32, 29, 0), rgba(16, 32, 29, 0.42)); pointer-events: none;"></div>
+				<?php if ( '' !== $price ) : ?>
+					<div style="position: absolute; left: 18px; right: 18px; bottom: 16px; color: #fff; font-size: 24px; line-height: 1.1; font-weight: 900; text-shadow: 0 2px 12px rgba(0, 0, 0, 0.35);">
+						<?php echo esc_html( $this->format_property_price( $price ) ); ?>
+					</div>
+				<?php endif; ?>
 			</a>
 
 			<div style="padding: 24px 24px 26px;">
 				<?php if ( '' !== $price ) : ?>
-					<div style="color: <?php echo esc_attr( $primary ); ?>; font-size: 26px; line-height: 1.1; font-weight: 900; margin-bottom: 10px;">
+					<div style="color: <?php echo esc_attr( $primary ); ?>; font-size: 15px; line-height: 1.15; font-weight: 900; margin-bottom: 10px; text-transform: uppercase;">
 						<?php echo esc_html( $this->format_property_price( $price ) ); ?>
 					</div>
 				<?php endif; ?>
@@ -2105,13 +2134,35 @@ class Factory_Render_Adapter {
 				$cta_label = $section['cta_label'] ?? 'Browse properties';
 				$cta_url   = $this->resolve_frontend_url( $section['cta_url'] ?? '', '/properties/' );
 
-				$html .= '<section class="factory-home-hero" style="width: 100vw; margin-left: calc(50% - 50vw); margin-right: calc(50% - 50vw); background: linear-gradient(135deg, ' . esc_attr( $background ) . ' 0%, ' . esc_attr( $surface ) . ' 100%); padding: 88px 0 64px;">';
+				$html .= '<section class="factory-home-hero" style="width: 100vw; margin-left: calc(50% - 50vw); margin-right: calc(50% - 50vw); background: radial-gradient(circle at 82% 18%, rgba(20, 184, 166, 0.18), transparent 34%), linear-gradient(135deg, ' . esc_attr( $background ) . ' 0%, ' . esc_attr( $surface ) . ' 100%); padding: 92px 0 70px;">';
 				$html .= '<div style="max-width: 1180px; margin: 0 auto; padding: 0 24px;">';
+				$html .= '<div style="display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(min(100%, 320px), 0.72fr); gap: clamp(28px, 5vw, 56px); align-items: center;">';
 				$html .= '<div style="max-width: 780px;">';
 				$html .= '<span style="display: inline-flex; border-radius: 999px; background: ' . esc_attr( $surface ) . '; color: ' . esc_attr( $primary ) . '; padding: 8px 12px; font-size: 13px; font-weight: 900; margin-bottom: 18px; box-shadow: 0 10px 24px rgba(15, 118, 110, 0.08);">Crocoblock Real Estate Beta</span>';
 				$html .= '<h1 style="font-size: clamp(42px, 5.4vw, 70px); line-height: 1.01; margin: 0 0 20px; letter-spacing: 0; color: ' . esc_attr( $style_tokens['heading'] ) . ';">' . esc_html( $title ) . '</h1>';
 				$html .= '<p style="font-size: clamp(18px, 2.2vw, 25px); line-height: 1.5; color: ' . esc_attr( $muted ) . '; margin: 0 0 28px;">' . esc_html( $subtitle ) . '</p>';
+				$html .= '<div style="display: flex; gap: 12px; flex-wrap: wrap; align-items: center; margin-bottom: 26px;">';
 				$html .= '<a href="' . esc_url( $cta_url ) . '" style="display: inline-flex; align-items: center; border-radius: 999px; background: ' . esc_attr( $style_tokens['button'] ) . '; color: ' . esc_attr( $style_tokens['button_text'] ) . '; padding: 15px 22px; font-size: 15px; font-weight: 900; text-decoration: none; box-shadow: 0 14px 30px rgba(15, 118, 110, 0.18);">' . esc_html( $cta_label ) . '</a>';
+				$html .= '<span style="color: ' . esc_attr( $muted ) . '; font-size: 14px; font-weight: 800;">30 listings, filters, single pages, and Request Viewing</span>';
+				$html .= '</div>';
+				$html .= '<div style="display: flex; flex-wrap: wrap; gap: 10px;">';
+				$html .= '<span style="display: inline-flex; border-radius: 999px; background: ' . esc_attr( $surface ) . '; border: 1px solid ' . esc_attr( $border ) . '; color: ' . esc_attr( $text ) . '; padding: 9px 12px; font-size: 13px; font-weight: 900;">30 curated properties</span>';
+				$html .= '<span style="display: inline-flex; border-radius: 999px; background: ' . esc_attr( $surface ) . '; border: 1px solid ' . esc_attr( $border ) . '; color: ' . esc_attr( $text ) . '; padding: 9px 12px; font-size: 13px; font-weight: 900;">Sale & rent</span>';
+				$html .= '<span style="display: inline-flex; border-radius: 999px; background: ' . esc_attr( $surface ) . '; border: 1px solid ' . esc_attr( $border ) . '; color: ' . esc_attr( $text ) . '; padding: 9px 12px; font-size: 13px; font-weight: 900;">Kyiv districts</span>';
+				$html .= '</div>';
+				$html .= '</div>';
+				$html .= '<aside style="background: rgba(255, 255, 255, 0.88); border: 1px solid ' . esc_attr( $border ) . '; border-radius: 30px; padding: 22px; box-shadow: 0 24px 58px rgba(15, 118, 110, 0.16);">';
+				$html .= '<div style="border-radius: 22px; background: ' . esc_attr( $background ) . '; padding: 18px; margin-bottom: 16px;">';
+				$html .= '<span style="display: block; color: ' . esc_attr( $primary ) . '; font-size: 12px; font-weight: 900; margin-bottom: 7px; text-transform: uppercase;">Property search</span>';
+				$html .= '<strong style="display: block; color: ' . esc_attr( $style_tokens['heading'] ) . '; font-size: 26px; line-height: 1.12; margin-bottom: 10px;">Browse Kyiv homes by purpose, type, district, bedrooms, and price.</strong>';
+				$html .= '<p style="color: ' . esc_attr( $muted ) . '; font-size: 14px; line-height: 1.55; margin: 0;">Stable GET filters power the beta catalog while native JetSmartFilters remains available as a proof page.</p>';
+				$html .= '</div>';
+				$html .= '<div style="display: grid; gap: 10px;">';
+				$html .= '<div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; border: 1px solid ' . esc_attr( $border ) . '; border-radius: 16px; padding: 12px 14px;"><span style="color: ' . esc_attr( $muted ) . '; font-size: 13px; font-weight: 800;">Featured listing pool</span><strong style="color: ' . esc_attr( $primary ) . '; font-size: 16px;">30</strong></div>';
+				$html .= '<div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; border: 1px solid ' . esc_attr( $border ) . '; border-radius: 16px; padding: 12px 14px;"><span style="color: ' . esc_attr( $muted ) . '; font-size: 13px; font-weight: 800;">Listing types</span><strong style="color: ' . esc_attr( $primary ) . '; font-size: 16px;">Apartment / House / Commercial</strong></div>';
+				$html .= '<div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; border: 1px solid ' . esc_attr( $border ) . '; border-radius: 16px; padding: 12px 14px;"><span style="color: ' . esc_attr( $muted ) . '; font-size: 13px; font-weight: 800;">Proof</span><strong style="color: ' . esc_attr( $primary ) . '; font-size: 16px;">Validated run</strong></div>';
+				$html .= '</div>';
+				$html .= '</aside>';
 				$html .= '</div>';
 				$html .= '</div>';
 				$html .= '</section>';
@@ -2128,6 +2179,7 @@ class Factory_Render_Adapter {
 				$html .= '<div>';
 				$html .= '<span style="color: ' . esc_attr( $primary ) . '; font-size: 13px; font-weight: 900; text-transform: uppercase; letter-spacing: 0;">Kyiv catalog</span>';
 				$html .= '<h2 style="font-size: clamp(28px, 4vw, 44px); line-height: 1.08; margin: 6px 0 0; color: ' . esc_attr( $style_tokens['heading'] ) . ';">' . esc_html( $title ) . '</h2>';
+				$html .= '<p style="max-width: 620px; color: ' . esc_attr( $muted ) . '; font-size: 16px; line-height: 1.55; margin: 10px 0 0;">Explore curated homes, rentals, and commercial listings generated from the Real Estate beta preset.</p>';
 				$html .= '</div>';
 				$html .= '<a href="' . esc_url( $this->resolve_frontend_url( '/properties/', '/properties/' ) ) . '" style="display: inline-flex; align-items: center; border-radius: 999px; background: ' . esc_attr( $background ) . '; color: ' . esc_attr( $style_tokens['link'] ?: $accent ) . '; font-size: 14px; font-weight: 900; padding: 9px 12px; text-decoration: none;">View all</a>';
 				$html .= '</header>';
@@ -2248,14 +2300,15 @@ class Factory_Render_Adapter {
 
 		$html  = '<section class="factory-contact-page" style="background: linear-gradient(135deg, ' . esc_attr( $background ) . ' 0%, ' . esc_attr( $surface ) . ' 100%); margin: 0; padding: 88px 24px; color: ' . esc_attr( $style_tokens['text'] ) . ';">';
 		$html .= '<div style="max-width: 1040px; margin: 0 auto;">';
-		$html .= '<span style="display: inline-flex; border-radius: 999px; background: ' . esc_attr( $surface ) . '; color: ' . esc_attr( $primary ) . '; padding: 8px 12px; font-size: 13px; font-weight: 900; margin-bottom: 18px;">Kyiv agency</span>';
+		$html .= '<span style="display: inline-flex; border-radius: 999px; background: ' . esc_attr( $surface ) . '; color: ' . esc_attr( $primary ) . '; padding: 8px 12px; font-size: 13px; font-weight: 900; margin-bottom: 18px; box-shadow: 0 10px 24px rgba(15, 118, 110, 0.08);">Kyiv agency</span>';
 		$html .= '<h1 style="font-size: clamp(30px, 3.2vw, 44px); line-height: 1.08; margin: 0 0 18px; color: ' . esc_attr( $style_tokens['heading'] ) . ';">' . esc_html( $title ) . '</h1>';
 		$html .= '<p style="max-width: 680px; color: ' . esc_attr( $muted ) . '; font-size: 19px; line-height: 1.6; margin: 0 0 34px;">' . esc_html( $text ) . '</p>';
 		$html .= '<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 18px; margin-bottom: 32px;">';
-		$html .= '<div style="background: ' . esc_attr( $surface ) . '; border: 1px solid ' . esc_attr( $border ) . '; border-radius: 20px; padding: 22px;"><strong style="display: block; color: ' . esc_attr( $primary ) . '; margin-bottom: 6px;">Phone</strong><span>' . esc_html( $phone ) . '</span></div>';
-		$html .= '<div style="background: ' . esc_attr( $surface ) . '; border: 1px solid ' . esc_attr( $border ) . '; border-radius: 20px; padding: 22px;"><strong style="display: block; color: ' . esc_attr( $primary ) . '; margin-bottom: 6px;">Email</strong><span>' . esc_html( $email ) . '</span></div>';
+		$html .= '<div style="background: ' . esc_attr( $surface ) . '; border: 1px solid ' . esc_attr( $border ) . '; border-radius: 22px; padding: 24px; box-shadow: 0 14px 34px rgba(15, 118, 110, 0.08);"><strong style="display: block; color: ' . esc_attr( $primary ) . '; margin-bottom: 6px;">Phone</strong><span>' . esc_html( $phone ) . '</span></div>';
+		$html .= '<div style="background: ' . esc_attr( $surface ) . '; border: 1px solid ' . esc_attr( $border ) . '; border-radius: 22px; padding: 24px; box-shadow: 0 14px 34px rgba(15, 118, 110, 0.08);"><strong style="display: block; color: ' . esc_attr( $primary ) . '; margin-bottom: 6px;">Email</strong><span>' . esc_html( $email ) . '</span></div>';
+		$html .= '<div style="background: ' . esc_attr( $surface ) . '; border: 1px solid ' . esc_attr( $border ) . '; border-radius: 22px; padding: 24px; box-shadow: 0 14px 34px rgba(15, 118, 110, 0.08);"><strong style="display: block; color: ' . esc_attr( $primary ) . '; margin-bottom: 6px;">Viewing requests</strong><span>Property context is passed from each listing CTA.</span></div>';
 		$html .= '</div>';
-		$html .= '<a href="' . esc_url( $cta_url ) . '" style="display: inline-flex; align-items: center; border-radius: 999px; background: ' . esc_attr( $style_tokens['button'] ?: $accent ) . '; color: ' . esc_attr( $style_tokens['button_text'] ) . '; padding: 14px 20px; font-size: 15px; font-weight: 900; text-decoration: none;">' . esc_html( $cta_label ) . '</a>';
+		$html .= '<a href="' . esc_url( $cta_url ) . '" style="display: inline-flex; align-items: center; border-radius: 999px; background: ' . esc_attr( $style_tokens['button'] ?: $accent ) . '; color: ' . esc_attr( $style_tokens['button_text'] ) . '; padding: 14px 20px; font-size: 15px; font-weight: 900; text-decoration: none; box-shadow: 0 12px 26px rgba(15, 118, 110, 0.16);">' . esc_html( $cta_label ) . '</a>';
 		$html .= '[factory_request_viewing]';
 		$html .= '</div>';
 		$html .= '</section>';
