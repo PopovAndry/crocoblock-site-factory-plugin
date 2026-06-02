@@ -164,12 +164,19 @@ class Factory_Render_Adapter {
 				continue;
 			}
 
-			$current_state = [
-				'post_title'   => $existing->post_title,
-				'post_name'    => $existing->post_name,
-				'post_status'  => $existing->post_status,
-				'post_content' => $existing->post_content,
-			];
+			$current_state = $this->get_current_page_state( $existing );
+
+			if ( factory_is_post_user_modified( $existing->ID, $current_state, $target_state ) ) {
+				$plan[] = [
+					'action'  => 'warning',
+					'type'    => 'render',
+					'entity'  => $page_slug,
+					'message' => "Manual edits detected; this generated page will be preserved: {$existing->post_title}",
+					'diff'    => factory_diff_arrays( $current_state, $target_state ),
+				];
+
+				continue;
+			}
 
 			$diff = factory_diff_arrays( $current_state, $target_state );
 
@@ -336,16 +343,23 @@ class Factory_Render_Adapter {
 		];
 
 		if ( $existing ) {
-			$current_state = [
-				'post_title'   => $existing->post_title,
-				'post_name'    => $existing->post_name,
-				'post_status'  => $existing->post_status,
-				'post_content' => $existing->post_content,
-			];
+			$current_state = $this->get_current_page_state( $existing );
+
+			if ( factory_is_post_user_modified( $existing->ID, $current_state, $target_state ) ) {
+				factory_mark_post_user_modified( $existing->ID );
+
+				return $this->execution_item(
+					'warning',
+					'skip',
+					$page_slug,
+					"Manual edits detected; preserved generated page: {$existing->post_title}"
+				);
+			}
 
 			$diff = factory_diff_arrays( $current_state, $target_state );
 
 			if ( empty( $diff ) ) {
+				$this->mark_page_factory_managed( $existing->ID, $page_slug, $target_state );
 				$this->log( "Render page up-to-date: {$page_slug}" );
 
 				return $this->execution_item(
@@ -371,6 +385,8 @@ class Factory_Render_Adapter {
 					"Render page update failed: {$page_slug}"
 				);
 			}
+
+			$this->mark_page_factory_managed( (int) $post_id, $page_slug, $target_state );
 
 			return $this->execution_item(
 				'ok',
@@ -399,6 +415,8 @@ class Factory_Render_Adapter {
 			);
 		}
 
+		$this->mark_page_factory_managed( (int) $post_id, $page_slug, $target_state );
+
 		return $this->execution_item(
 			'ok',
 			'create',
@@ -423,7 +441,8 @@ class Factory_Render_Adapter {
 			$page_title,
 			$content,
 			'page',
-			$this->humanize_key( $page_key ) . ' page'
+			$this->humanize_key( $page_key ) . ' page',
+			$page_key
 		);
 	}
 
@@ -432,7 +451,8 @@ class Factory_Render_Adapter {
 		string $page_title,
 		string $content,
 		string $item_type,
-		string $label
+		string $label,
+		string $page_key = ''
 	): ?array {
 		if ( ! $page_slug || ! $page_title ) {
 			return null;
@@ -448,16 +468,24 @@ class Factory_Render_Adapter {
 		];
 
 		if ( $existing ) {
-			$current_state = [
-				'post_title'   => $existing->post_title,
-				'post_name'    => $existing->post_name,
-				'post_status'  => $existing->post_status,
-				'post_content' => $existing->post_content,
-			];
+			$current_state = $this->get_current_page_state( $existing );
+
+			if ( factory_is_post_user_modified( $existing->ID, $current_state, $target_state ) ) {
+				factory_mark_post_user_modified( $existing->ID );
+
+				return $this->execution_item(
+					'warning',
+					'skip',
+					$page_slug,
+					"Manual edits detected; preserved generated page: {$existing->post_title}",
+					$item_type
+				);
+			}
 
 			$diff = factory_diff_arrays( $current_state, $target_state );
 
 			if ( empty( $diff ) ) {
+				$this->mark_page_factory_managed( $existing->ID, $page_key ?: $page_slug, $target_state );
 				$this->log( "{$label} up-to-date: {$page_slug}" );
 
 				return $this->execution_item(
@@ -485,6 +513,8 @@ class Factory_Render_Adapter {
 					$item_type
 				);
 			}
+
+			$this->mark_page_factory_managed( (int) $post_id, $page_key ?: $page_slug, $target_state );
 
 			return $this->execution_item(
 				'ok',
@@ -515,12 +545,35 @@ class Factory_Render_Adapter {
 			);
 		}
 
+		$this->mark_page_factory_managed( (int) $post_id, $page_key ?: $page_slug, $target_state );
+
 		return $this->execution_item(
 			'ok',
 			'create',
 			$page_slug,
 			"{$label} created: {$page_slug}",
 			$item_type
+		);
+	}
+
+	private function get_current_page_state( WP_Post $page ): array {
+		return [
+			'post_title'   => $page->post_title,
+			'post_name'    => $page->post_name,
+			'post_status'  => $page->post_status,
+			'post_content' => $page->post_content,
+		];
+	}
+
+	private function mark_page_factory_managed( int $post_id, string $page_key, array $target_state ): void {
+		factory_mark_post_managed(
+			$post_id,
+			[
+				'source'      => 'real-estate',
+				'entity_type' => 'page',
+				'page_key'    => $page_key,
+				'hash'        => factory_ownership_hash_state( $target_state ),
+			]
 		);
 	}
 
@@ -621,12 +674,17 @@ class Factory_Render_Adapter {
 			];
 		}
 
-		$current_state = [
-			'post_title'   => $existing->post_title,
-			'post_name'    => $existing->post_name,
-			'post_status'  => $existing->post_status,
-			'post_content' => $existing->post_content,
-		];
+		$current_state = $this->get_current_page_state( $existing );
+
+		if ( factory_is_post_user_modified( $existing->ID, $current_state, $target_state ) ) {
+			return [
+				'action'  => 'warning',
+				'type'    => $item_type,
+				'entity'  => $page_slug,
+				'message' => "Manual edits detected; this generated page will be preserved: {$existing->post_title}",
+				'diff'    => factory_diff_arrays( $current_state, $target_state ),
+			];
+		}
 
 		$diff = factory_diff_arrays( $current_state, $target_state );
 
@@ -702,15 +760,21 @@ class Factory_Render_Adapter {
 			];
 		}
 
-		$current_state = [
-			'post_title'   => $existing->post_title,
-			'post_content' => $existing->post_content,
-		];
-
 		$target_state = [
 			'post_title'   => $page_title,
+			'post_name'    => $page_slug,
+			'post_status'  => 'publish',
 			'post_content' => $content,
 		];
+
+		$current_state = $this->get_current_page_state( $existing );
+
+		if ( factory_is_post_user_modified( $existing->ID, $current_state, $target_state ) ) {
+			return [
+				'status'  => 'warning',
+				'message' => "Manual edits preserved for generated page: {$existing->post_title}",
+			];
+		}
 
 		$diff = factory_diff_arrays( $current_state, $target_state );
 
@@ -959,8 +1023,23 @@ class Factory_Render_Adapter {
 		$location    = $this->get_navigation_location( $config );
 		$is_current  = $this->is_navigation_menu_current( $menu_id, $desired_items );
 		$is_assigned = $location ? $this->is_navigation_location_assigned( $location, $menu_id ) : false;
+		$current_menu_state = $this->get_current_navigation_menu_state( $menu_id );
+		$target_menu_state  = $this->get_target_navigation_menu_state( $desired_items );
+
+		if ( ! $created && ! $is_current && factory_is_term_user_modified( $menu_id, $current_menu_state, $target_menu_state ) ) {
+			factory_mark_term_user_modified( $menu_id );
+
+			return $this->execution_item(
+				'warning',
+				'skip',
+				$menu_name,
+				'Manual menu changes detected; menu was preserved.',
+				'menu'
+			);
+		}
 
 		if ( $is_current && ( $is_assigned || ! $location ) ) {
+			$this->mark_navigation_menu_factory_managed( $menu_id, $target_menu_state );
 			$status = $location ? 'ok' : 'warning';
 			$message = $location
 				? "Navigation menu up-to-date: {$menu_name}"
@@ -1008,6 +1087,8 @@ class Factory_Render_Adapter {
 					);
 				}
 			}
+
+			$this->mark_navigation_menu_factory_managed( $menu_id, $target_menu_state );
 		}
 
 		if ( $location && ! $is_assigned ) {
@@ -1015,6 +1096,8 @@ class Factory_Render_Adapter {
 			$locations[ $location ] = $menu_id;
 			set_theme_mod( 'nav_menu_locations', $locations );
 		}
+
+		$this->mark_navigation_menu_factory_managed( $menu_id, $target_menu_state );
 
 		if ( ! $location ) {
 			return $this->execution_item(
@@ -1078,6 +1161,23 @@ class Factory_Render_Adapter {
 		$is_current = $this->is_navigation_menu_current( $menu_id, $desired_items )
 			&& $this->is_navigation_location_assigned( $location, $menu_id );
 
+		if (
+			! $this->is_navigation_menu_current( $menu_id, $desired_items )
+			&& factory_is_term_user_modified(
+				$menu_id,
+				$this->get_current_navigation_menu_state( $menu_id ),
+				$this->get_target_navigation_menu_state( $desired_items )
+			)
+		) {
+			return [
+				'action'  => 'warning',
+				'type'    => 'menu',
+				'entity'  => $menu_name,
+				'message' => 'Manual menu changes detected; menu will be preserved.',
+				'diff'    => [],
+			];
+		}
+
 		return [
 			'action'  => $is_current ? 'skip' : 'update',
 			'type'    => 'menu',
@@ -1124,6 +1224,19 @@ class Factory_Render_Adapter {
 		$menu_id = (int) $menu->term_id;
 
 		if ( ! $this->is_navigation_menu_current( $menu_id, $desired_items ) ) {
+			if (
+				factory_is_term_user_modified(
+					$menu_id,
+					$this->get_current_navigation_menu_state( $menu_id ),
+					$this->get_target_navigation_menu_state( $desired_items )
+				)
+			) {
+				return [
+					'status'  => 'warning',
+					'message' => 'Manual menu changes preserved.',
+				];
+			}
+
 			return [
 				'status'  => 'error',
 				'message' => "Navigation menu out of sync: {$menu_name}",
@@ -1212,6 +1325,65 @@ class Factory_Render_Adapter {
 		}
 
 		return true;
+	}
+
+	private function get_current_navigation_menu_state( int $menu_id ): array {
+		$current_items = wp_get_nav_menu_items(
+			$menu_id,
+			[
+				'orderby' => 'menu_order',
+				'order'   => 'ASC',
+			]
+		);
+
+		if ( ! is_array( $current_items ) ) {
+			return [
+				'items' => [],
+			];
+		}
+
+		$items = [];
+
+		foreach ( $current_items as $item ) {
+			$items[] = [
+				'title'     => (string) $item->title,
+				'object_id' => (int) $item->object_id,
+				'type'      => (string) $item->type,
+				'object'    => (string) $item->object,
+			];
+		}
+
+		return [
+			'items' => $items,
+		];
+	}
+
+	private function get_target_navigation_menu_state( array $desired_items ): array {
+		$items = [];
+
+		foreach ( $desired_items as $item ) {
+			$items[] = [
+				'title'     => (string) ( $item['label'] ?? '' ),
+				'object_id' => (int) ( $item['page_id'] ?? 0 ),
+				'type'      => 'post_type',
+				'object'    => 'page',
+			];
+		}
+
+		return [
+			'items' => $items,
+		];
+	}
+
+	private function mark_navigation_menu_factory_managed( int $menu_id, array $target_state ): void {
+		factory_mark_term_managed(
+			$menu_id,
+			[
+				'source'      => 'real-estate',
+				'entity_type' => 'menu',
+				'hash'        => factory_ownership_hash_state( $target_state ),
+			]
+		);
 	}
 
 	private function get_navigation_location( array $config ): string {

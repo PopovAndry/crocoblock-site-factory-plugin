@@ -34,6 +34,7 @@ class Factory_Content_Adapter {
 
 public function plan( array $blueprint ): array {
 	$plan = [];
+	$this->asset_pool_counters = [];
 
 	foreach ( $blueprint['content'] ?? [] as $post_type => $items ) {
 		foreach ( $items as $item ) {
@@ -57,7 +58,19 @@ public function plan( array $blueprint ): array {
 			}
 
 			$current_state = $this->get_current_post_state( $post, $item );
-			$target_state  = $this->get_target_post_state( $item );
+			$target_state  = $this->get_target_post_state( $post_type, $item, $blueprint, true );
+
+			if ( factory_is_post_user_modified( $post->ID, $current_state, $target_state ) ) {
+				$plan[] = [
+					'action'  => 'warning',
+					'type'    => 'content',
+					'entity'  => "{$post_type} РІвЂ вЂ™ {$title}",
+					'message' => "Manual edits detected; this generated item will be preserved: {$post_type} РІвЂ вЂ™ {$title}",
+					'diff'    => factory_diff_arrays( $current_state, $target_state ),
+				];
+
+				continue;
+			}
 
 			$diff = factory_diff_arrays( $current_state, $target_state );
 
@@ -87,6 +100,7 @@ public function plan( array $blueprint ): array {
 
 	public function validate( array $blueprint ): array {
 		$results = [];
+		$this->asset_pool_counters = [];
 
 		foreach ( $blueprint['content'] ?? [] as $post_type => $items ) {
 			foreach ( $items as $item ) {
@@ -111,6 +125,18 @@ public function plan( array $blueprint ): array {
 					'status'  => 'ok',
 					'message' => "Content exists: {$post_type} в†’ {$title}",
 				];
+
+				$current_state = $this->get_current_post_state( $post, $item );
+				$target_state  = $this->get_target_post_state( $post_type, $item, $blueprint, true );
+
+				if ( factory_is_post_user_modified( $post->ID, $current_state, $target_state ) ) {
+					$results[] = [
+						'status'  => 'warning',
+						'message' => "Manual edits preserved for generated property: {$post->post_title}",
+					];
+
+					continue;
+				}
 
 				foreach ( $item['meta'] ?? [] as $key => $expected_value ) {
 					$actual_value = get_post_meta( $post->ID, $key, true );
@@ -174,7 +200,7 @@ public function plan( array $blueprint ): array {
 		$title = $item['title'];
 		$post = $this->find_post( $post_type, $item );
 
-		$target_state = $this->get_target_post_state( $item );
+		$target_state = $this->get_target_post_state( $post_type, $item, $blueprint );
 
 		if ( ! $post ) {
 			$post_id = $this->create_post( $post_type, $item );
@@ -183,6 +209,7 @@ public function plan( array $blueprint ): array {
 				$this->sync_post_meta( $post_id, $item );
 				$this->sync_post_terms( $post_id, $item );
 				$this->sync_featured_image( $post_id, $post_type, $item, $blueprint );
+				$this->mark_post_factory_managed( $post_id, $post_type, $item, $target_state );
 				$this->log_success( "Created: {$item['title']}" );
 
 				return $this->execution_item(
@@ -205,10 +232,24 @@ public function plan( array $blueprint ): array {
 
 		$current_state = $this->get_current_post_state( $post, $item );
 
+		if ( factory_is_post_user_modified( $post->ID, $current_state, $target_state ) ) {
+			factory_mark_post_user_modified( $post->ID );
+			$this->log( "Manual edits detected; preserved: {$item['title']}" );
+
+			return $this->execution_item(
+				'warning',
+				'skip',
+				$post_type,
+				$title,
+				"Manual edits detected; preserved generated property: {$post->post_title}"
+			);
+		}
+
 		$diff = factory_diff_arrays( $current_state, $target_state );
 
 		if ( empty( $diff ) ) {
 			$this->sync_featured_image( $post->ID, $post_type, $item, $blueprint );
+			$this->mark_post_factory_managed( $post->ID, $post_type, $item, $target_state );
 			$this->log( "Post up-to-date: {$item['title']}" );
 
 			return $this->execution_item(
@@ -224,6 +265,7 @@ public function plan( array $blueprint ): array {
 		$this->sync_post_meta( $post->ID, $item );
 		$this->sync_post_terms( $post->ID, $item );
 		$this->sync_featured_image( $post->ID, $post_type, $item, $blueprint );
+		$this->mark_post_factory_managed( $post->ID, $post_type, $item, $target_state );
 
 		$this->log_success( "Updated: {$item['title']}" );
 
@@ -402,7 +444,7 @@ public function plan( array $blueprint ): array {
 		);
 	}
 
-	private function resolve_featured_image_source( string $post_type, array $item, array $blueprint ): string {
+	private function resolve_featured_image_source( string $post_type, array $item, array $blueprint, bool $advance_pool = true ): string {
 		if ( isset( $item['featured_image'] ) ) {
 			if ( is_string( $item['featured_image'] ) ) {
 				return trim( $item['featured_image'] );
@@ -437,10 +479,10 @@ public function plan( array $blueprint ): array {
 		$property_type = trim( $property_type );
 		$pool_key      = "{$post_type}:{$property_type}";
 
-		return $this->resolve_asset_source_from_mapping( $mapping[ $property_type ] ?? '', $pool_key );
+		return $this->resolve_asset_source_from_mapping( $mapping[ $property_type ] ?? '', $pool_key, $advance_pool );
 	}
 
-	private function resolve_asset_source_from_mapping( $mapping, string $pool_key ): string {
+	private function resolve_asset_source_from_mapping( $mapping, string $pool_key, bool $advance_pool = true ): string {
 		if ( is_string( $mapping ) ) {
 			return trim( $mapping );
 		}
@@ -465,7 +507,9 @@ public function plan( array $blueprint ): array {
 		$counter = $this->asset_pool_counters[ $pool_key ] ?? 0;
 		$index   = $counter % count( $sources );
 
-		$this->asset_pool_counters[ $pool_key ] = $counter + 1;
+		if ( $advance_pool ) {
+			$this->asset_pool_counters[ $pool_key ] = $counter + 1;
+		}
 
 		return trim( $sources[ $index ] );
 	}
@@ -660,18 +704,72 @@ public function plan( array $blueprint ): array {
 		return [
 			'title'   => $post->post_title,
 			'content' => $post->post_content,
+			'status'  => $post->post_status,
 			'meta'    => $this->get_current_meta_state( $post->ID, $item['meta'] ?? [] ),
 			'terms'   => $this->get_current_terms_state( $post->ID, $item['terms'] ?? [] ),
+			'image'   => $this->get_current_featured_image_state( $post->ID ),
 		];
 	}
 
-	private function get_target_post_state( array $item ): array {
+	private function get_target_post_state( string $post_type, array $item, array $blueprint, bool $advance_pool = false ): array {
 		return [
 			'title'   => $item['title'] ?? '',
 			'content' => $item['content'] ?? '',
+			'status'  => 'publish',
 			'meta'    => $this->normalize_meta_state( $item['meta'] ?? [] ),
 			'terms'   => $this->normalize_terms_state( $item['terms'] ?? [] ),
+			'image'   => $this->get_target_featured_image_state( $post_type, $item, $blueprint, $advance_pool ),
 		];
+	}
+
+	private function get_current_featured_image_state( int $post_id ): array {
+		$attachment_id = (int) get_post_thumbnail_id( $post_id );
+
+		if ( ! $attachment_id ) {
+			return [];
+		}
+
+		$source = (string) get_post_meta( $attachment_id, '_factory_asset_source', true );
+		$hash   = (string) get_post_meta( $attachment_id, '_factory_asset_hash', true );
+
+		if ( '' !== $source || '' !== $hash ) {
+			return [
+				'source' => $source,
+				'hash'   => $hash,
+			];
+		}
+
+		return [
+			'attachment_id' => $attachment_id,
+		];
+	}
+
+	private function get_target_featured_image_state( string $post_type, array $item, array $blueprint, bool $advance_pool ): array {
+		$source = $this->resolve_featured_image_source( $post_type, $item, $blueprint, $advance_pool );
+
+		if ( '' === $source ) {
+			return [];
+		}
+
+		$path = $this->resolve_local_asset_path( $source );
+		$hash = ( '' !== $path && is_readable( $path ) ) ? sha1_file( $path ) : '';
+
+		return [
+			'source' => $source,
+			'hash'   => is_string( $hash ) ? $hash : '',
+		];
+	}
+
+	private function mark_post_factory_managed( int $post_id, string $post_type, array $item, array $target_state ): void {
+		factory_mark_post_managed(
+			$post_id,
+			[
+				'source'      => 'real-estate',
+				'entity_type' => 'content',
+				'source_key'  => $this->get_source_key( $post_type, $item ),
+				'hash'        => factory_ownership_hash_state( $target_state ),
+			]
+		);
 	}
 
 	private function get_current_meta_state( int $post_id, array $expected_meta ): array {

@@ -19,6 +19,7 @@ require_once __DIR__ . '/adapters/content-adapter.php';
 require_once __DIR__ . '/adapter-registry.php';
 require_once __DIR__ . '/utils/diff.php';
 require_once __DIR__ . '/utils/diff-report.php';
+require_once __DIR__ . '/utils/ownership.php';
 require_once __DIR__ . '/utils/run-manifest.php';
 require_once __DIR__ . '/utils/run-registry.php';
 require_once __DIR__ . '/utils/run-storage.php';
